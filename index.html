@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Beehive simulation</title>
+<meta name="claude:search" content="A 3D beehive in a meadow, seen from outside, whose bee traffic, season, light and weather follow a running colony model. The beekeeper logs inspections, entrance observations, feeding and mite treatments, and the model corrects itself and estimates starvation, varroa and colony loss risk. Also called a hive simulator, virtual hive or apiary log.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15181a);--ink:light-dark(#1f2a2e,#eef2f0);--mut:light-dark(#56656b,#a5b2b5);--wax:light-dark(#fff2bf,#2d2a17);--line:light-dark(#d5dde0,#364045);--blue:light-dark(#1f6480,#7cc0da);--deep:#17485d;--on:light-dark(#ffffff,#0e1a1f);--hot:light-dark(#b8430b,#ff9d63);--fld:light-dark(#ffffff,#1e2427)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.1;margin:0;font-weight:700}h2{font-size:26px}h3{font-size:18px}p{margin:0;max-width:68ch}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}button{cursor:pointer;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--fld);font-weight:600}
+button.go{background:var(--blue);color:var(--on);border-color:var(--blue)}button[aria-pressed=true],button[aria-selected=true]{background:var(--blue);color:var(--on);border-color:var(--blue)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input:not([type=checkbox],[type=range]),select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--fld)}
+label{display:grid;gap:4px;font-size:15px;font-weight:500;align-content:end}.mut{color:var(--mut);font-size:15px}[hidden]{display:none!important}
+.in{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}.band{padding-block:clamp(28px,4vw,52px)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>html.disp,html.disp body{height:100%}html.disp section:not(.stage),html.disp dialog{display:none}html.disp .stage,html.disp .stage canvas{height:100%;min-height:0}html.disp .plate{position:absolute;left:16px;bottom:16px;top:auto;width:min(310px,calc(100vw - 32px));border-radius:10px;background:#fffffff2}html.disp .cam{top:auto;bottom:16px;right:16px}html.disp #full{display:inline-block;margin-top:6px}</style></head><body>
+<style>
+.stage{position:relative;height:min(70vh,720px);min-height:430px;background:#8fb3c4}.stage canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}.stage canvas:active{cursor:grabbing}
+.plate{position:absolute;left:16px;bottom:16px;background:#fffffff2;color:#1f2a2e;border-radius:10px;padding:14px 18px;width:min(310px,calc(100vw - 32px));font-size:15px;line-height:1.4}.plate h1{font-size:clamp(24px,3vw,32px);margin-bottom:4px}.plate b{font-size:17px}
+#tags{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}#tags button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;min-height:32px;padding:2px 10px;font-size:14px;border:0;background:#fffffff2;color:#1f2a2e;white-space:nowrap}#tags button[aria-pressed=true]{background:#ffd45c;color:#17303b}
+.ro #editcol,.ro #setup1,.ro #setup2,.ro #addh,.ro [data-del]{display:none}.ro .now .in{grid-template-columns:minmax(0,1fr)}#full{display:none;color:#1f6480;font-weight:600}
+.cam{position:absolute;right:16px;bottom:16px;display:flex;gap:6px}.cam button{width:44px;padding:0;background:#fffffff2;color:#1f2a2e;border:0;font-size:20px;line-height:1}.cam button.w{width:auto;padding:0 14px;font-size:15px}
+.time{background:var(--deep);color:#fff}.time .in{display:grid;grid-template-columns:auto auto minmax(0,2.2fr) minmax(0,1fr);gap:12px 20px;align-items:end;padding-block:14px}.time .in.hrow{display:flex;flex-wrap:wrap;gap:8px;padding-block:12px 0}.time label{color:#fff}.time input{width:100%;min-height:32px;accent-color:#ffd45c;margin:0}.time button{background:transparent;color:#fff;border-color:#7fa6b5}.time button[aria-pressed=true]{background:#ffd45c;border-color:#ffd45c;color:#17303b}.time span{font-variant-numeric:tabular-nums}
+@media(max-width:1000px){.plate{position:static;width:auto;border-radius:0;background:#fff}}
+@media(max-width:700px){.time .in{grid-template-columns:auto 1fr}.time label{grid-column:1/-1}.plate{font-size:14px;padding:10px 14px;width:min(270px,calc(100vw - 32px))}.stage{height:auto;min-height:0}.stage canvas{height:58vh;min-height:380px}.plate{position:static;width:auto;border-radius:0;background:#fff}.cam{bottom:auto;top:12px;right:12px}}
+</style>
+<section class="stage" aria-label="3D view of the hive"><canvas id="view" tabindex="0" aria-label="The hive from outside. Drag to look around it."></canvas>
+<div id="tags"></div><div class="plate"><h1 id="hname">Example hive</h1><div id="when">Loading the hive</div><div id="wx"></div><div style="margin-top:8px"><b id="traffic"></b></div><div id="doing"></div><a id="full" href="./" target="_blank" rel="noopener">Open the full hive log</a></div>
+<div class="cam"><button id="close" class="w">Entrance</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></section>
+<section class="time" aria-label="Hives and time controls"><div class="in hrow" id="hives" hidden></div><div class="in"><button id="live" aria-pressed="true">Live now</button><button id="play" aria-pressed="false">Run forward</button>
+<label><span>Day: <span id="dayl"></span></span><input type="range" id="day"></label><label><span>Hour: <span id="hourl"></span></span><input type="range" id="hour" min="0" max="23.75" step="0.25"></label></div></section>
+
+<style>
+.now .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}@media(max-width:860px){.now .in{grid-template-columns:minmax(0,1fr)}}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 24px}.nums div{font-size:15px;color:var(--mut);line-height:1.3}.nums strong{display:block;font:700 clamp(22px,2.6vw,32px)/1.1 Gabarito,sans-serif;color:var(--ink)}@media(max-width:520px){.nums{grid-template-columns:1fr 1fr}}
+.risk{display:grid;grid-template-columns:minmax(0,1fr) 5.2em;gap:4px 12px;padding:11px 0;border-top:1px solid var(--line)}.risk i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.risk i u{display:block;height:100%;background:var(--blue);border-radius:4px}.risk.hi i u{background:var(--hot)}.risk b{font-weight:600}.risk .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.risk .mut{grid-column:1/-1}
+.sample{background:var(--wax);border-radius:10px;padding:14px 16px;margin-bottom:22px;display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}.sample p{flex:1 1 260px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.tabs button{padding:8px 12px;font-size:15px}
+form .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}form .ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:0 14px;border:0;padding:0;margin:12px 0}form .ch legend{font-weight:600;font-size:15px;padding:0}.ch label{display:flex;gap:10px;align-items:center;min-height:40px}.ch input{width:20px;height:20px;accent-color:var(--blue);flex:none}form .end{margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}form>p{margin-bottom:12px}
+.pulse{border-left:0;background:var(--wax);border-radius:10px;padding:12px 16px;margin:18px 0}
+</style>
+<section class="now band"><div class="in"><div>
+<div class="sample" id="sample" hidden><p>This is an example hive with made-up records, so you can see how the page behaves. Your own hive starts from one full inspection.</p><button class="go" id="setup1">Start my hive</button></div>
+<h2 id="say"></h2><p class="mut" id="say2" style="margin-top:8px"></p><div class="nums" id="nums"></div>
+<div class="pulse" id="pulse" hidden></div><h3 style="margin-bottom:10px">What to watch for</h3><div id="risks"></div></div>
+<div id="editcol"><h2>Add to the log</h2><div class="tabs" role="tablist" id="tabs"></div><form id="entry" autocomplete="off"></form><p id="saved" class="mut" role="status" style="margin-top:12px"></p></div></div></section>
+
+<style>
+.hist{background:light-dark(#eaf3f6,#1b2428)}.hist .top{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:14px}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:15px;padding:8px 12px}
+#chart{width:100%;height:320px;display:block;touch-action:pan-y}#chart text{font:14px Figtree,sans-serif;fill:var(--mut)}.tipw{position:relative}#tip{position:absolute;top:0;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:14px;line-height:1.4;width:200px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 12px 9px 0;border-top:1px solid var(--line);vertical-align:top}th{font-weight:600;border-top:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}td button{min-height:36px;padding:4px 12px;font-size:14px}@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-top:1px solid var(--line)}.stack td{display:grid;grid-template-columns:6em 1fr;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut)}.stack td:empty{display:none}.stack td button{grid-column:2;justify-self:start}}details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+<section class="hist band"><div class="in"><div class="top"><div><h2 id="ctitle">Adult bees</h2><p class="mut" style="margin-top:6px">Line: middle estimate. Shaded area: the middle 80% of simulated hives. Dots: what you found. Select a day to see the hive on that day. The forecast assumes no feeding, treatment or harvest beyond what is in the log.</p></div><div class="seg" id="seg"></div></div>
+<div class="tipw"><svg id="chart" role="img" aria-label="Colony history and forecast"></svg><div id="tip" hidden></div></div><details><summary>Show as a table</summary><div class="scroll"><table id="ctable"></table></div></details></div></section>
+
+<section class="band"><div class="in"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:14px"><div><h2>Hive log</h2><p class="mut" id="fit" style="margin-top:6px"></p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="signin" hidden>Sign in to edit</button><button id="csv">Save log as CSV</button><button id="setup2">Hive settings</button></div></div><p id="role" class="mut" role="status" style="margin-bottom:10px"></p><div class="scroll"><table id="log" class="stack"></table></div></div></section>
+
+<style>.how{background:var(--deep);color:#fff}.how .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:28px 48px}.how h2{grid-column:1/-1}.how h3{margin-bottom:8px}.how p+p{margin-top:10px}.how a{color:#ffd45c}
+dialog{border:0;border-radius:14px;padding:24px;max-width:720px;width:calc(100vw - 24px);background:var(--bg);color:var(--ink);max-height:92vh;overflow:auto}dialog::backdrop{background:#0b1a20b0}dialog h3{margin:20px 0 10px}</style>
+<section class="how band"><div class="in"><h2>How the estimates are made</h2>
+<div><h3>The colony model</h3><p>Each simulated day tracks eggs, larvae and capped brood by age, house bees, foragers, long-lived winter bees, drones, mites on bees and in cells, honey and pollen.</p><p>Laying limit (1,600 eggs a day), nurse limit (3 brood per nurse), daily house bee losses, mite losses and the 4,000-bee winter minimum come from the published <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4283046">BEEHAVE model</a>. Nectar supply, honey use, treatment strength and the effect of mites on lifespan are starting estimates, not measured values.</p></div>
+<div><h3>How your records correct it</h3><p>Sixty versions of the hive run at once, each with slightly different queen strength, forage, bee losses and mite growth. An inspection keeps the versions that came closest, then moves them to what you found.</p><p>Entrance counts move the population a little. Other entrance signs are used as a general warning to look inside. They do not name a cause.</p></div>
+<div><h3>What it cannot see</h3><p>Queen failure, robbing, disease other than mite damage, pesticides and local bloom are unknown to it unless your records show them. The percentages count simulated hives. They have not yet been checked against real colony losses.</p><p id="wxnote"></p></div></div></section>
+<dialog id="dlg"><form id="start" autocomplete="off"></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="model.js"></script><script src="scene.js"></script><script src="app.js"></script>
+</body></html>
