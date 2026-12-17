@@ -136,17 +136,17 @@ function build(deep,med){const k=deep+','+med;if(k===key)return;key=k;stack.clea
  return{g,build,reducer,lidSnow,lid:()=>lidY,acc:[0,0],st:null,x:0,y:0,z:0,c:1,s:0,q:new T.Quaternion()}}
 const pool=[];let nH=0,act=0,curHv=0,ck='';
 /* ---------- bees ---------- */
-const BN=small?260:420,beeG=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const legs=[];for(const s of[-1,1])for(let i=0;i<3;i++){const l=new T.CylinderGeometry(.03,.02,.5,3);l.rotateZ(s*.7);l.translate(s*.27,-.32,.12-i*.2);legs.push([l,C('#2a1a0c')])}
+const BN=small?520:1000,beeG=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const legs=[];for(const s of[-1,1])for(let i=0;i<3;i++){const l=new T.CylinderGeometry(.03,.02,.5,3);l.rotateZ(s*.7);l.translate(s*.27,-.32,.12-i*.2);legs.push([l,C('#2a1a0c')])}
  const a=C('#c08a35'),b=C('#2b1a0b');return merge([[ab,(x,y,z)=>z<-1.02?b:Math.sin(z*24+1)>.05?a:b],[th,C('#8a6a3a')],[hd,C('#21160c')],...legs])})();
 const wingG=(()=>{const g=[];for(const s of[-1,1]){const a=new T.CircleGeometry(.5,9);a.scale(.42,1.12,1);a.rotateX(-Math.PI/2);a.translate(s*.2,0,-.5);a.rotateY(-s*.9);a.rotateZ(s*.5);a.translate(s*.12,.25,.12);g.push([a,C('#ffffff')])}return merge(g)})();
 const bodies=im(beeG,std({vertexColors:true,roughness:.6}),BN,true),wings=im(wingG,new T.MeshBasicMaterial({color:C('#eef4ff'),transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}),BN),loads=im(new T.SphereGeometry(.17,6,5),new T.MeshLambertMaterial({color:0xffffff}),BN*2);
 const PCOL=['#f7c325','#f08a24','#f4ead0','#c9d75a','#b5562a'].map(C);
 const bees=Array.from({length:BN},()=>({r:0})),corpses=im(beeG,std({vertexColors:true,color:C('#a09080')}),300),CL=[];
 for(let i=0;i<60;i++){const b=i<14;CL.push([(rnd()-.5)*(b?3.4:5),b?BY-.02:.08,b?HD/2+.3+rnd()*1.1:HD/2+1.8+rnd()*2.2,Math.PI*(rnd()<.6?1:0)+rnd()*.5,rnd()*6])}corpses.count=0;
-function setCorpses(){const sig=pool.slice(0,nH).map(p=>Math.min(60,Math.round(p.st.corpses))).join()+'/'+nH;if(sig===ck)return;ck=sig;let k=0;for(let i=0;i<nH;i++){const p=pool[i],c=Math.min(60,Math.round(p.st.corpses));for(let j=0;j<c;j++){const q=CL[j];O.position.set(q[0]*p.c+q[2]*p.s+p.x,q[1]+p.y,-q[0]*p.s+q[2]*p.c+p.z);O.rotation.set(q[3],q[4],0);O.scale.setScalar(.15);O.updateMatrix();corpses.setMatrixAt(k++,O.matrix)}}corpses.count=k;corpses.instanceMatrix.needsUpdate=true}
+function setCorpses(){const sig=pool.slice(0,nH).map(p=>Math.min(60,Math.round(p.st.corpses))).join()+'/'+nH;if(sig===ck)return;ck=sig;let k=0;for(let i=0;i<nH;i++){const p=pool[i],c=Math.min(60,Math.round(p.st.corpses));for(let j=0;j<c;j++){const q=CL[j];O.position.set(q[0]*p.c+q[2]*p.s+p.x,q[1]+p.y,-q[0]*p.s+q[2]*p.c+p.z);O.rotation.set(q[3],q[4],0);O.scale.setScalar(.095);O.updateMatrix();corpses.setMatrixAt(k++,O.matrix)}}corpses.count=k;corpses.instanceMatrix.needsUpdate=true}
 const boardY=BY-.12+.1;
 const free=()=>bees.find(b=>!b.r);
-const far=()=>{const a=(Math.random()-.5)*2.3,r=17+Math.random()*12;return V(Math.sin(a)*r,4.5+Math.random()*8,Math.cos(a)*r)};
+const far=()=>{const a=(Math.random()-.5)*2.2,r=45+Math.random()*30;return V(Math.sin(a)*r,7+Math.random()*17,Math.cos(a)*r)};
 const door=h=>V((Math.random()-.5)*(h.reducer.visible?.7:2.6),boardY,HD/2+.5+Math.random()*.7);
 function spawn(r,o){const b=free();if(b)Object.assign(b,{r,t:0,ph:Math.random()*9,load:null,sp:1,hv:curHv},o);return b}
 let st=null,time=0;
@@ -155,18 +155,22 @@ const count=(r,hv)=>{let n=0;for(const b of bees)if(b.r===r&&b.hv===hv)n++;retur
 function bez(b,t,o){const u=1-t;return o.set(u*u*b.a.x+2*u*t*b.c.x+t*t*b.z.x,u*u*b.a.y+2*u*t*b.c.y+t*t*b.z.y,u*u*b.a.z+2*u*t*b.c.z+t*t*b.z.z)}
 /* roles: 1 leaving, 2 returning, 3 orientation flight, 4 on the board, 5 bearding, 6 crawling on the ground, 7 fanning */
 function moveBees(dt){if(!st)return;
- if(dt>0)for(let hv=0;hv<nH;hv++){curHv=hv;const H=pool[hv],s=H.st,acc=H.acc,rate=s.perMin/60;for(const k of[0,1]){acc[k]+=rate*dt*(.7+.6*Math.random());while(acc[k]>=1){acc[k]--;if(k===0){const a=door(H),z=far();spawn(1,{a,z,c:V(a.x*1.5+(Math.random()-.5)*2,a.y+1.2+Math.random()*1.5,a.z+5),dur:4.2+Math.random()*2.4})}else{const z=door(H),a=far();spawn(2,{a,z,c:V(z.x+(Math.random()-.5)*3,z.y+1.5+Math.random()*1.6,z.z+4.2),dur:5+Math.random()*2.6,load:Math.random()<s.pollenShare?PCOL[(Math.random()*5*Math.random()+st.doy/55|0)%5]:null})}}}
+ if(dt>0)for(let hv=0;hv<nH;hv++){curHv=hv;const H=pool[hv],s=H.st,acc=H.acc,rate=s.perMin/60;for(const k of[0,1]){acc[k]+=rate*dt*(.7+.6*Math.random());while(acc[k]>=1){acc[k]--;if(k===0){const a=door(H),z=far();spawn(1,{a,z,c:V(a.x+(z.x-a.x)*.22+(Math.random()-.5)*2.5,a.y+(z.y-a.y)*.3+.6+Math.random()*1.2,a.z+(z.z-a.z)*.22),dur:a.distanceTo(z)/(27+Math.random()*12)})}else{const d=door(H),a=far(),z=V(d.x+(Math.random()-.5)*1.6,d.y+.5+Math.random()*.9,d.z+1+Math.random()*1.4);spawn(2,{a,z,d,hov:.3+Math.random()*.7,c:V(z.x+(a.x-z.x)*.25+(Math.random()-.5)*3,z.y+(a.y-z.y)*.18,z.z+(a.z-z.z)*.25),dur:a.distanceTo(z)/(21+Math.random()*9),load:Math.random()<s.pollenShare?PCOL[(Math.random()*5*Math.random()+st.doy/55|0)%5]:null})}}}
  for(const[r,n]of[[3,s.orient],[4,s.board],[5,s.beard],[6,s.crawl],[7,s.fan]]){let k=count(r,hv);if(k<n&&(r===5||Math.random()<dt*6)){for(let i=0;i<(r===5?n-k:1);i++){
-   if(r===3)spawn(3,{p:V((Math.random()-.5)*5,BY+.8+Math.random()*4.5,HD/2+1.6+Math.random()*3.4),sp:.6+Math.random()*.7,life:8+Math.random()*14});
+   if(r===3)spawn(3,{p:V((Math.random()-.5)*3,BY+.4+Math.random()*2,HD/2+1+Math.random()*1.6),sp:1.5+Math.random()*1.2,life:9+Math.random()*14});
    if(r===4)spawn(4,{p:V((Math.random()-.5)*3.6,boardY,HD/2+.15+Math.random()*1.2),h:Math.random()*6,life:6+Math.random()*16});
    if(r===5){const a=Math.random()*6.283,q=Math.sqrt(Math.random());spawn(5,{p:V(Math.cos(a)*q*1.35,BY+.5+Math.sin(a)*q*(.4+s.beard/130)+s.beard/200,HD/2+.06+Math.random()*.2*(1-q)),h:Math.random()*6,life:1e9})}
    if(r===6)spawn(6,{p:V((Math.random()-.5)*6,.22,HD/2+1.9+Math.random()*3),h:Math.random()*6,life:20+Math.random()*20});
    if(r===7)spawn(7,{p:V((i+k-n/2+.5)*.42,boardY,HD/2+.45+Math.random()*.15),h:0,life:20+Math.random()*30})}}
   else if(k>n)for(const b of bees)if(b.r===r&&b.hv===hv&&k>n){b.r=0;k--}}}
- let n=0,ln=0;const size=.165;
+ let n=0,ln=0;const size=.1;
  for(const b of bees){if(!b.r)continue;if(b.hv>=nH){b.r=0;continue}b.t+=dt;let flap=0,surf=false,yaw=0;
-  if(b.r<3){const u=Math.min(1,b.t/b.dur),e=b.r===1?u*u*(1.6-.6*u):1-Math.pow(1-u,2.1);bez(b,e,tmp);const wob=.14*Math.min(1,u*5)*(b.r===2?Math.min(1,(1-u)*6):1);tmp.x+=Math.sin(b.t*5+b.ph)*wob;tmp.y+=Math.sin(b.t*7.3+b.ph*2)*wob;bez(b,Math.min(1,e+.02),t2);if(u>=1){if(b.r===2&&Math.random()<.6){b.r=4;b.p=b.z.clone();b.h=Math.PI;b.go=1;b.t=0;b.life=2.2}else b.r=0;if(!b.r)continue}if(b.r===4){tmp.copy(b.p);surf=true;yaw=b.h}else{t2.sub(tmp);q.setFromUnitVectors(V(0,0,1),t2.lengthSq()>1e-8?t2.normalize():V(0,0,1));const yy=Math.atan2(t2.x,t2.z);q.setFromEuler(new T.Euler(-.25-t2.y*.5,yy,0,'YXZ'));flap=1}}
-  else if(b.r===3){const w=b.t*b.sp;tmp.set(b.p.x+Math.sin(w*1.3+b.ph)*1.1,b.p.y+Math.sin(w*2.1+b.ph)*.45,b.p.z+Math.cos(w*.9+b.ph)*.5);q.setFromEuler(new T.Euler(-.3,Math.PI+Math.atan2(tmp.x,tmp.z-HD/2)*.8,Math.cos(w*1.3+b.ph)*.25,'YXZ'));flap=1;if(b.t>b.life){b.r=0;continue}}
+  if(b.r<3){const u=Math.min(1,b.t/b.dur);
+   if(b.r===2&&u>=1){const k=Math.min(1,(b.t-b.dur)/b.hov),e=k*k*(3-2*k);tmp.lerpVectors(b.z,b.d,e);tmp.x+=Math.sin(b.t*8+b.ph)*.42*(1-e);tmp.y+=Math.sin(b.t*12+b.ph)*.09*(1-e);q.setFromEuler(new T.Euler(-.2,Math.PI+Math.cos(b.t*8+b.ph)*.35*(1-e),0,'YXZ'));flap=1;
+    if(k>=1){if(Math.random()<.7){b.r=4;b.p=b.d.clone();b.h=Math.PI;b.go=1;b.t=0;b.life=2.2;tmp.copy(b.p);surf=true;yaw=b.h;flap=0}else{b.r=0;continue}}}
+   else if(u>=1){b.r=0;continue}
+   else{const e=b.r===1?u*(.55+.45*u):1-Math.pow(1-u,2.2);bez(b,e,tmp);const wob=.05*Math.min(1,u*8);tmp.x+=Math.sin(b.t*9+b.ph)*wob;tmp.y+=Math.sin(b.t*13+b.ph*2)*wob;bez(b,Math.min(1,e+.02),t2);t2.sub(tmp);if(t2.lengthSq()>1e-8)t2.normalize();else t2.set(0,0,1);q.setFromEuler(new T.Euler(-.2-t2.y*.5,Math.atan2(t2.x,t2.z),0,'YXZ'));flap=1}}
+  else if(b.r===3){const w=b.t*b.sp,g=Math.min(1,b.t/b.life),R=.5+g*3.4;tmp.set(b.p.x+Math.sin(w*1.3+b.ph)*R,b.p.y+g*g*6+Math.sin(w*2.6+b.ph)*.3*R,b.p.z+g*4.5+Math.cos(w*.9+b.ph)*.4*R);q.setFromEuler(new T.Euler(-.3,Math.PI+Math.atan2(tmp.x,tmp.z-HD/2)*.8,Math.cos(w*1.3+b.ph)*.25,'YXZ'));flap=1;if(b.t>b.life){b.r=0;continue}}
   else{surf=true;if(b.r===4){if(b.go)b.p.z-=dt*.75;else{b.h+=(Math.random()-.5)*dt*9;b.p.x+=Math.sin(b.h)*dt*.28;b.p.z+=Math.cos(b.h)*dt*.28;if(Math.abs(b.p.x)>1.9||b.p.z>HD/2+1.4||b.p.z<HD/2+.02)b.h+=Math.PI*dt*5;b.p.x=clamp(b.p.x,-1.95,1.95);b.p.z=clamp(b.p.z,HD/2-.05,HD/2+1.42)}}
    if(b.r===6){b.h+=(Math.random()-.5)*dt*5;b.p.x+=Math.sin(b.h)*dt*.12;b.p.z+=Math.cos(b.h)*dt*.12}
    if(b.r===5&&Math.random()<dt*.3)b.h+=(Math.random()-.5)*.8;if(b.r===7)flap=1;
