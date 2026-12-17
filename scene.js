@@ -206,11 +206,33 @@ canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)ret
 for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{ptr.delete(e.pointerId);pinch=0});
 function zoom(k){goal.r=clamp(goal.r*k,5.5,34);goal.ty=lerp(3,5,clamp((goal.r-6)/9))}
 canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.shiftKey&&document.activeElement!==canvas)return;e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
+/* painterly pass: the picture is drawn to a texture, then every pixel takes the average colour of the calmest patch beside it, which gives flat dabs with clean edges. Bees, rain and snow are drawn afterwards so they stay sharp. */
+let post=null;
+if(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float'))){try{
+ const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});rt.depthTexture=new T.DepthTexture(4,4);
+ const pm=new T.ShaderMaterial({defines:{KR:small?2:3},uniforms:{tD:{value:rt.texture},tZ:{value:rt.depthTexture},px:{value:new T.Vector2()},amt:{value:1}},depthFunc:T.AlwaysDepth,toneMapped:false,
+  vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`varying vec2 u;uniform sampler2D tD,tZ;uniform vec2 px;uniform float amt;
+float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){vec3 best=vec3(0.);float bv=1e9;
+ for(int q=0;q<4;q++){vec3 s=vec3(0.);float s2=0.;vec2 d=vec2((q==0||q==2)?-1.:1.,q<2?-1.:1.);
+  for(int i=0;i<=KR;i++)for(int j=0;j<=KR;j++){vec3 c=min(texture2D(tD,u+vec2(float(i),float(j))*d*px).rgb,vec3(6.));s+=c;float l=lum(c);s2+=l*l;}
+  float n=float((KR+1)*(KR+1));s/=n;float l=lum(s),v=abs(s2/n-l*l);if(v<bv){bv=v;best=s;}}
+ vec3 c=mix(texture2D(tD,u).rgb,best,amt);
+ float l=lum(c);c=mix(vec3(l),c,1.12);c*=mix(vec3(.9,1.,1.06),vec3(1.06,1.03,.9),smoothstep(.02,.7,l));
+ vec2 e=u-.5;c*=.97-.95*dot(e,e);
+ gl_FragColor=vec4(c,1.);gl_FragDepth=texture2D(tZ,u).x;
+ #include <encodings_fragment>
+}`});
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),pm);quad.frustumCulled=false;const ps=new T.Scene();ps.add(quad);
+ post={rt,pm,ps,pc:new T.Camera(),on:true};for(const o of[bodies,wings,loads,corpses,rain,snow])o.layers.set(1);sunL.layers.enableAll();hemi.layers.enableAll()}catch(e){post=null}}
+R.shadowMap.autoUpdate=false;
+function draw(){R.shadowMap.needsUpdate=true;if(post&&post.on){cam.layers.set(0);R.setRenderTarget(post.rt);R.render(S,cam);R.setRenderTarget(null);R.render(post.ps,post.pc);R.autoClear=false;cam.layers.set(1);R.render(S,cam);R.autoClear=true}else{cam.layers.enableAll();R.render(S,cam)}}
 let pr=Math.min(devicePixelRatio||1,small?1.5:1.75),slow=0;
-function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;R.setPixelRatio(pr);R.setSize(w,h,false);if(post){post.rt.setSize(Math.round(w*pr),Math.round(h*pr));const k=Math.max(1,h*pr/620);post.pm.uniforms.px.value.set(k/(w*pr),k/(h*pr))}cam.aspect=w/h;cam.updateProjectionMatrix()}
 function frame(dt){time+=dt;uT.value=time;place(dt);
  if(rain.visible&&dt)for(let i=0;i<RN;i++){const k=i*6;let y=rp[k+1]-dt*26;if(y<0)y+=24;rp[k+1]=y;rp[k+4]=y+.75}if(rain.visible)rg.attributes.position.needsUpdate=true;
  if(snow.visible&&dt)for(let i=0;i<500;i++){let y=sp[i*3+1]-dt*1.7;if(y<0)y+=22;sp[i*3+1]=y;sp[i*3]+=Math.sin(time+i)*dt*.35}if(snow.visible)sg.attributes.position.needsUpdate=true;
- moveBees(dt);R.render(S,cam);
- if(dt>.045){if(++slow>50&&pr>.8){pr*=.8;slow=0;size()}}else slow=Math.max(0,slow-1)}
-return{tags:()=>{const w=canvas.clientWidth,h=canvas.clientHeight,o=[];for(let i=0;i<nH;i++){const p=pool[i];tmp.set(p.x,p.y+p.lid()+1.5,p.z).project(cam);o.push({x:(tmp.x+1)/2*w,y:(1-tmp.y)/2*h,ok:tmp.z<1&&Math.abs(tmp.x)<1.45})}return o},set,frame,size,zoom,view:(a,e,r,ty)=>{goal={a,e,r,ty:ty??5.5,tx:goal.tx,tz:goal.tz,gy:goal.gy}},turn:a=>goal.a+=a,renderer:R,settle:()=>{Object.assign(view,goal)}}}
+ moveBees(dt);draw();
+ if(dt>.045){if(++slow>50){slow=0;if(pr>1){pr=Math.max(1,pr*.8);size()}else if(post&&post.on)post.on=false;else if(pr>.8){pr*=.8;size()}}}else slow=Math.max(0,slow-1)}
+return{paint:v=>{if(post)post.on=v},tags:()=>{const w=canvas.clientWidth,h=canvas.clientHeight,o=[];for(let i=0;i<nH;i++){const p=pool[i];tmp.set(p.x,p.y+p.lid()+1.5,p.z).project(cam);o.push({x:(tmp.x+1)/2*w,y:(1-tmp.y)/2*h,ok:tmp.z<1&&Math.abs(tmp.x)<1.45})}return o},set,frame,size,zoom,view:(a,e,r,ty)=>{goal={a,e,r,ty:ty??5.5,tx:goal.tx,tz:goal.tz,gy:goal.gy}},turn:a=>goal.a+=a,renderer:R,settle:()=>{Object.assign(view,goal)}}}
