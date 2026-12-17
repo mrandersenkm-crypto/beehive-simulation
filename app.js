@@ -60,7 +60,8 @@ const TAB={watch:['Entrance',()=>`<p class="mut">Stand to one side and count bee
  inspect:['Inspection',()=>`<p class="mut">Leave blank anything you did not check. Count a half-covered frame as 0.5. Frames are deep frames.</p><div class="g">${dat()}${frames()}${sel('queen','Queen',QUEEN,'')}</div>`],
  feed:['Feeding',()=>`<div class="g">${dat()}${num('lb','Sugar, pounds (dry weight)')}${sel('form','Type',[['syrup','Syrup'],['dry','Dry sugar or fondant']])}${num('patty','Pollen patty, pounds')}</div>`],
  treat:['Mites',()=>`<p class="mut">Enter a mite count under Inspection. Record a treatment on the day you start it.</p><div class="g">${dat()}${sel('product','Treatment',Object.entries(M.TR).map(([k,v])=>[k,v[3]]))}</div>`],
- other:['Other',()=>`<div class="g">${dat()}${sel('kind','What happened',['harvest','boxes','swarm','requeen','queenloss','weather'].map(k=>[k,KIND[k]]))}</div><div class="g" id="more" style="margin-top:12px"></div>`]};
+ boxes:['Boxes',()=>{const o=res.at(today);return`<p class="mut">Record the day you add or remove a box. The picture changes from that day, and so does the room the model allows for brood and honey.</p><div class="g">${dat()}${num('deeps','Deep boxes now',`required max="5" value="${o.deep}"`)}${num('mediums','Medium boxes now',`required max="8" value="${o.med}"`)}</div>`}],
+ other:['Other',()=>`<div class="g">${dat()}${sel('kind','What happened',['harvest','swarm','requeen','queenloss','weather'].map(k=>[k,KIND[k]]))}</div><div class="g" id="more" style="margin-top:12px"></div>`]};
 const MORE={harvest:()=>num('lb','Honey taken, pounds','required'),boxes:()=>num('deeps','Deep boxes now','required max="5"')+num('mediums','Medium boxes now','required max="8"'),weather:()=>`<label for="hi">High, °F<input id="hi" name="hi" type="number" required></label><label for="lo">Low, °F<input id="lo" name="lo" type="number" required></label>`+sel('rain','Rain',[['no','Dry'],['yes','Rain or snow']])};
 let tab='watch';
 function drawTabs(){$('tabs').innerHTML=Object.entries(TAB).map(([k,v])=>`<button type="button" role="tab" id="t-${k}" aria-selected="${k===tab}" data-k="${k}">${v[0]}</button>`).join('')}
@@ -70,7 +71,7 @@ const read=f=>{const o={};for(const[k,v]of new FormData(f)){if(k==='signs')(o.si
 $('entry').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const o=read(ev.target),d=unIso(o.date),e={kind:tab==='other'?o.kind:tab,...o,day:d};delete e.date;if(tab==='other')e.kind=o.kind;
  if(e.kind==='watch'){const[h,m]=o.time.split(':');e.clock=+h+m/60;e.hour=e.clock+SOFF(cfg);delete e.time}
  const need={inspect:['bees','open','capped','honey','pollen','mites','queen'],watch:['count','signs'],feed:['lb','patty']}[e.kind];if(need&&!need.some(k=>e[k]!=null)){say('Enter at least one thing you saw or measured.');return}
- busy=true;const id=await add(e);busy=false;if(!id)return;drawForm();const er=res.errs.find(x=>x.id===id),ob=res.obs.find(x=>x.id===id);
+ if(e.kind==='boxes'&&e.deeps+e.mediums<1){say('A hive needs at least one box.');return}busy=true;const id=await add(e);busy=false;if(!id)return;drawForm();const er=res.errs.find(x=>x.id===id),ob=res.obs.find(x=>x.id===id);
  say(KIND[e.kind]+' saved. '+(er?.err.length?'Before this entry the model expected '+er.err.slice(0,3).map(x=>`${nf(x.model,1)} for ${x.label.toLowerCase()} (you found ${nf(x.found,1)})`).join(', ')+'.':ob&&e.count!=null?`The model expected about ${nf(ob.expected)} landings a minute and you counted ${nf(e.count)}.`:''))};
 let mode='edit';
 function openStart(addNew){if(!canEdit)return;mode=example?'first':addNew===true?'add':'edit';const s=mode==='edit'&&events.find(e=>e.kind==='start'),c=mode==='edit'?cfg:{name:'',lat:cfg.lat,lon:cfg.lon,forage:1};
