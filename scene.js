@@ -111,13 +111,14 @@ const woodM=std({color:C('#b98f60')}),dark=new T.MeshBasicMaterial({color:C('#12
 const PA=['#a9c3d6','#dfe2e2','#5d4d40','#d3bf95','#8fb2cf','#c18c4c'].map((h,i)=>std({map:paint(h,i+3)})),HC=['#7f98aa','#b0b4b4','#3c3029','#a59270','#6a8aa5','#946635'],JC=['#9bb5c8','#d0d4d4','#52433a','#c5b188','#82a5c2','#b37f42'];
 const standM=std({color:C('#8a6a45')}),roofM=std({color:C('#9c8468'),roughness:.9}),copperM=std({color:C('#b98a7e'),metalness:.35,roughness:.55}),redM=std({color:C('#c23b34')}),roofG=(()=>{const w=HW+1.2,sh=new T.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(w/2,.14);sh.lineTo(0,1.25);sh.lineTo(-w/2,.14);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:HD+1.2,bevelEnabled:false});g.translate(0,0,-(HD+1.2)/2);return g})();
 const box=(w,h,d,m,x,y,z,p)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;p.add(b);return b};
-const gableM=std({map:paint('#a58d6f',21),roughness:.9}),cuM=std({map:paint('#7a4f44',22),metalness:.1,roughness:.7}),cuDark=std({color:C('#6e463c'),metalness:.1,roughness:.7});
+const gableM=std({map:paint('#a58d6f',21),roughness:.9}),cuM=std({map:paint('#7a4f44',22),metalness:.1,roughness:.7}),cuDark=std({color:C('#4a2c25'),metalness:.1,roughness:.7});
+for(const m of[gableM,cuM,cuDark]){const old=m.onBeforeCompile;m.onBeforeCompile=(sh,rr)=>{if(old)old(sh,rr);sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=.1;')}}
 const triG=(()=>{const w=HW+.36,sh=new T.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(0,.82);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:.18,bevelEnabled:false});g.translate(0,0,-.09);return g})();
 function mkRoof(snow){const g=new T.Group(),w=HW+.36,d=HD+.36,rise=.82,hw=w/2+.4,tan=rise/(w/2),ang=Math.atan(tan),sl=hw/Math.cos(ang),yR=.57+rise;
  if(!snow){box(w,.8,d,gableM,0,.15,0,g);for(const q of[-1,1]){const t=new T.Mesh(triG,gableM);t.position.set(0,.55,q*(d/2-.09));t.castShadow=true;g.add(t);box(w+.04,.07,.05,cuDark,0,.56,q*(d/2+.02),g)}
-  const rc=new T.Mesh(new T.CylinderGeometry(.085,.085,d+.86,8),cuDark);rc.rotation.x=Math.PI/2;rc.position.y=yR+.05;g.add(rc)}
+  const rc=new T.Mesh(new T.CylinderGeometry(.12,.12,d+.9,8),cuDark);rc.rotation.x=Math.PI/2;rc.position.y=yR+.05;g.add(rc)}
  for(const q of[-1,1]){const m=new T.Mesh(new T.BoxGeometry(sl,snow?.2:.06,d+.84),snow?snowM:cuM);m.position.set(q*hw/2,yR-hw*tan/2+(snow?.14:.03),0);m.rotation.z=-q*ang;m.castShadow=m.receiveShadow=true;g.add(m);
-  if(!snow){const e=new T.Mesh(new T.BoxGeometry(.06,.13,d+.84),cuDark);e.position.set(q*(hw-.01),yR-hw*tan-.02,0);e.rotation.z=-q*ang;g.add(e)}}
+  if(!snow){for(const z of[-1,1]){const k=new T.Mesh(new T.BoxGeometry(sl,.17,.09),cuDark);k.position.set(q*hw/2,yR-hw*tan/2-.03,z*(d/2+.42));k.rotation.z=-q*ang;g.add(k)}const e=new T.Mesh(new T.BoxGeometry(.09,.2,d+.9),cuDark);e.position.set(q*(hw-.01),yR-hw*tan-.02,0);e.rotation.z=-q*ang;g.add(e)}}
  return g}
 function mkHive(ci){const g=new T.Group(),base=new T.Group(),stack=new T.Group();g.add(base,stack);S.add(g);
 if(ci%3===1)box(4,1.85,4.7,redM,0,.92,0,base);else if(ci%3===2){for(const x of[-1.3,1.3])for(const z of[-1.5,1.5])box(1.6,1.85,1.9,cement,x,.92,z,base)}else{for(const x of[-1.75,1.75])for(const z of[-2.1,2.1])box(.42,1.85,.42,standM,x,.92,z,base);for(const x of[-1.75,1.75])box(.3,.5,4.6,standM,x,1.55,0,base);for(const z of[-2.1,2.1])box(3.9,.5,.3,standM,0,1.55,z,base)}
@@ -218,7 +219,7 @@ void main(){vec3 best=vec3(0.);float bv=1e9;
  for(int q=0;q<4;q++){vec3 s=vec3(0.);float s2=0.;vec2 d=vec2((q==0||q==2)?-1.:1.,q<2?-1.:1.);
   for(int i=0;i<=KR;i++)for(int j=0;j<=KR;j++){vec3 c=min(texture2D(tD,u+vec2(float(i),float(j))*d*px).rgb,vec3(6.));s+=c;float l=lum(c);s2+=l*l;}
   float n=float((KR+1)*(KR+1));s/=n;float l=lum(s),v=abs(s2/n-l*l);if(v<bv){bv=v;best=s;}}
- vec3 c=mix(texture2D(tD,u).rgb,best,amt);
+ vec4 o=texture2D(tD,u);vec3 c=mix(o.rgb,best,amt*mix(.12,1.,smoothstep(.25,.6,o.a)));
  float l=lum(c);c=mix(vec3(l),c,1.12);c*=mix(vec3(.9,1.,1.06),vec3(1.06,1.03,.9),smoothstep(.02,.7,l));
  vec2 e=u-.5;c*=.97-.95*dot(e,e);
  gl_FragColor=vec4(c,1.);gl_FragDepth=texture2D(tZ,u).x;
