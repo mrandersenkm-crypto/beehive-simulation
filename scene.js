@@ -109,13 +109,12 @@ const DF=[[84,'#b9de6c'],[126,'#8fd14e'],[165,'#4f9c3a'],[245,'#58933a'],[278,'#
 function paint(hex,seed){const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),r=Model.rng(seed);x.fillStyle=hex;x.fillRect(0,0,512,256);for(let i=0;i<420;i++){x.fillStyle=`rgba(${r()<.5?'255,255,255':'60,50,40'},${r()*.05})`;x.fillRect(r()*512-60,r()*256,60+r()*260,1+r()*1.6)}
  for(let i=0;i<34;i++){x.fillStyle=`rgba(150,118,84,${.25+r()*.4})`;const e=r()<.5;x.fillRect(e?(r()<.5?0:506-r()*5):r()*512,e?r()*256:(r()<.5?0:252),e?2+r()*8:8+r()*36,e?4+r()*22:2+r()*3)}
  for(const X of[128,384]){}const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
-const std=(o)=>new T.MeshStandardMaterial({roughness:.82,...o}),HW=4.1,HD=5.1,BY=2.35;
+const uMark={value:1},std=(o)=>{const m=new T.MeshStandardMaterial({roughness:.82,...o});m.onBeforeCompile=sh=>{sh.uniforms.uMark=uMark;sh.fragmentShader='uniform float uMark;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=uMark;')};return m},HW=4.1,HD=5.1,BY=2.35;
 const woodM=std({color:C('#b98f60')}),dark=new T.MeshBasicMaterial({color:C('#120b06')}),metal=std({color:C('#cfd4d6'),metalness:.55,roughness:.38}),cement=std({color:C('#a8a49c')}),snowM=std({color:C('#f4f8fc'),roughness:1});
 const PA=['#a9c3d6','#dfe2e2','#5d4d40','#d3bf95','#8fb2cf','#c18c4c'].map((h,i)=>std({map:paint(h,i+3)})),HC=['#7f98aa','#b0b4b4','#3c3029','#a59270','#6a8aa5','#946635'],JC=['#9bb5c8','#d0d4d4','#52433a','#c5b188','#82a5c2','#b37f42'];
 const standM=std({color:C('#8a6a45')}),roofM=std({color:C('#9c8468'),roughness:.9}),copperM=std({color:C('#b98a7e'),metalness:.35,roughness:.55}),redM=std({color:C('#c23b34')}),roofG=(()=>{const w=HW+1.2,sh=new T.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(w/2,.14);sh.lineTo(0,1.25);sh.lineTo(-w/2,.14);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:HD+1.2,bevelEnabled:false});g.translate(0,0,-(HD+1.2)/2);return g})();
 const box=(w,h,d,m,x,y,z,p)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;p.add(b);return b};
 const gableM=std({map:paint('#a58d6f',21),roughness:.9}),cuM=std({map:paint('#7a4f44',22),metalness:.1,roughness:.7}),cuDark=std({color:C('#4a2c25'),metalness:.1,roughness:.7});
-const uMark={value:1};for(const m of[gableM,cuM,cuDark]){const old=m.onBeforeCompile;m.onBeforeCompile=(sh,rr)=>{if(old)old(sh,rr);sh.uniforms.uMark=uMark;sh.fragmentShader='uniform float uMark;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=uMark;')}}
 const triG=(()=>{const w=HW+.36,sh=new T.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(0,.82);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:.18,bevelEnabled:false});g.translate(0,0,-.09);return g})();
 function mkRoof(snow){const g=new T.Group(),w=HW+.36,d=HD+.36,rise=.82,hw=w/2+.4,tan=rise/(w/2),ang=Math.atan(tan),sl=hw/Math.cos(ang),yR=.57+rise;
  if(!snow){box(w,.8,d,gableM,0,.15,0,g);for(const q of[-1,1]){const t=new T.Mesh(triG,gableM);t.position.set(0,.55,q*(d/2-.09));t.castShadow=true;g.add(t);box(w+.04,.07,.05,cuDark,0,.56,q*(d/2+.02),g)}
@@ -227,7 +226,7 @@ void main(){vec3 best=vec3(0.);float ws=0.;
   for(int i=0;i<=KR;i++)for(int j=0;j<=KR;j++){vec3 c=min(texture2D(tD,u+vec2(float(i),float(j))*d*px).rgb,vec3(6.));s+=c;float l=lum(c);s2+=l*l;}
   float n=float((KR+1)*(KR+1));s/=n;float l=lum(s),v=abs(s2/n-l*l)/(l*l+.002),w=1./(1.+pow(v*90.,3.));best+=s*w;ws+=w;}
  best/=max(ws,1e-5);
- vec4 o=texture2D(tD,u);vec3 c=mix(o.rgb,best,amt*mix(.12,1.,smoothstep(.25,.6,o.a)));
+ vec4 o=texture2D(tD,u);vec3 c=mix(o.rgb,best,amt*mix(.1,1.,smoothstep(.25,.6,o.a)));
  float zd=texture2D(tZ,u).x,dist=nf.x*nf.y/(nf.y-zd*(nf.y-nf.x)),nearK=1.-smoothstep(140.,300.,dist);
  float l=lum(c);c=mix(vec3(l),c,1.14);c*=mix(vec3(1.),mix(vec3(.74,.9,.92),vec3(1.1,1.06,.86),smoothstep(.03,.6,l)),nearK);
  float gw=glow*smoothstep(.95,0.,distance(u*vec2(1.3,1.),vec2(1.25,.82)));c*=1.+gw*mix(vec3(.16),vec3(.42,.34,.03),nearK);c=mix(c,c*vec3(.8,.93,.9),.5*(1.-gw)*nearK);vec2 e=u-vec2(.56,.47);c*=1.-mix(.6,1.5,nearK)*dot(e,e);
