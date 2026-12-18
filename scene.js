@@ -2,7 +2,7 @@
 function HiveScene(canvas,opts={}){
 const T=THREE;T.ColorManagement.legacyMode=false;
 const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.5,900),C=h=>new T.Color(h),rnd=Model.rng(42),lerp=(a,b,t)=>a+(b-a)*t,clamp=Model.clamp,V=(x,y,z)=>new T.Vector3(x,y,z);
 const small=Math.min(innerWidth,innerHeight)<560;
 S.fog=new T.Fog(0xffffff,60,330);
@@ -26,7 +26,7 @@ gl_FragColor=vec4(c,1.);
 #include <encodings_fragment>
 }`}));S.add(sky);
 /* ---------- lights ---------- */
-const sunL=new T.DirectionalLight(0xffffff,2),hemi=new T.HemisphereLight(0xffffff,0x556633,.7);sunL.castShadow=true;const sc=sunL.shadow;sc.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sc.camera,{left:-22,right:22,top:15,bottom:-13,near:5,far:330});sc.bias=-.0006;sc.normalBias=.04;S.add(sunL,sunL.target,hemi);
+const sunL=new T.DirectionalLight(0xffffff,2),hemi=new T.HemisphereLight(0xffffff,0x556633,.7);sunL.castShadow=true;const sc=sunL.shadow;sc.mapSize.set(small?1024:2048,small?1024:2048);Object.assign(sc.camera,{left:-22,right:22,top:15,bottom:-13,near:5,far:330});sc.radius=3.5;sc.bias=-.0006;sc.normalBias=.04;S.add(sunL,sunL.target,hemi);
 /* ---------- land ---------- */
 const ground=(x,z)=>{const r=Math.hypot(x,z),f=clamp((r-9)/30);return f*(Math.sin(x*.07+1)*1.1+Math.cos(z*.06)*1.2+Math.sin((x+z)*.03)*1.8)-f*.8+.5*Math.min(Math.max(0,-6-z),40)+.15*Math.max(0,-46-z)-.36*Math.max(0,z-34)};
 const wind=(m,k)=>{m.onBeforeCompile=s=>{s.uniforms.uT=uT;s.uniforms.uW=uW;s.vertexShader='uniform float uT,uW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -80,7 +80,8 @@ const blobG=(()=>{const g=new T.IcosahedronGeometry(1,small?1:2),p=g.attributes.
 const decM=cut(new T.MeshLambertMaterial({vertexColors:true})),evM=cut(new T.MeshLambertMaterial({vertexColors:true})),DN=small?330:560,EN=small?110:190;
 const dec=im(blobG,decM,DN,true),ever=im(blobG,evM,EN,true);dec.receiveShadow=ever.receiveShadow=true;let dk=0,ek=0;
 const clumps=[];const blob=(m,k,x,y,z,rad,col,hid)=>{if(!hid)clumps.push([m===ever,x,y,z,rad]);col.multiplyScalar(.62);O.quaternion.identity();O.position.set(x,y,z);O.rotation.set(rnd()*.5,rnd()*6.283,rnd()*.5);O.scale.set(rad*(.85+rnd()*.4),rad*(.8+rnd()*.35),rad*(.85+rnd()*.4));O.updateMatrix();m.setMatrixAt(k,O.matrix);m.setColorAt(k,col)};
-{const TN=small?26:42,cyl=new T.CylinderGeometry(.74,1,1,8).translate(0,.5,0),trunks=im(cyl,cut(new T.MeshLambertMaterial({color:0xffffff})),TN,true),limbs=im(cyl,cut(new T.MeshLambertMaterial({color:0xffffff})),TN*4,true);let lk=0;
+const barkT=(()=>{const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d'),q=Model.rng(41);g.fillStyle='#b4b4b4';g.fillRect(0,0,128,256);for(let i=0;i<150;i++){const v=q()<.55?40+q()*70:190+q()*65;g.fillStyle=`rgba(${v|0},${v|0},${v|0},${.3+q()*.5})`;const x=q()*128,y=q()*256,w=2+q()*9,h=30+q()*120;g.fillRect(x,y,w,h);g.fillRect(x-128,y,w,h);g.fillRect(x,y-256,w,h)}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,9);t.encoding=T.sRGBEncoding;return t})();
+{const TN=small?26:42,cyl=new T.CylinderGeometry(.74,1,1,8).translate(0,.5,0),trunks=im(cyl,cut(new T.MeshLambertMaterial({color:0xffffff,map:barkT})),TN,true),limbs=im(cyl,cut(new T.MeshLambertMaterial({color:0xffffff})),TN*4,true);let lk=0;
  for(let i=0;i<TN;i++){let x,z;do{x=(rnd()-.5)*124;z=3-rnd()*72}while((Math.abs(x)<24&&z>-10)||(z>-4&&Math.abs(x)<27)||terrace(x,z));const rad=.8+rnd()*1.3,h=120+rnd()*60,y=ground(x,z)-1,bark=rnd()<.4?C('#6a6c5f').multiplyScalar(.8+rnd()*.25):C('#43321f').lerp(C('#63492f'),rnd());
   O.position.set(x,y,z);O.rotation.set((rnd()-.5)*.07,rnd()*6,(rnd()-.5)*.07);O.scale.set(rad,h,rad);O.updateMatrix();trunks.setMatrixAt(i,O.matrix);trunks.setColorAt(i,bark);
   for(let j=0;j<4;j++){const a=rnd()*6.283,up=.35+rnd()*.5,d=V(Math.cos(a),up,Math.sin(a)).normalize(),hy=30+rnd()*60,len=20+rnd()*22;O.position.set(x,y+hy,z);O.quaternion.setFromUnitVectors(V(0,1,0),d);O.scale.set(rad*.3,len,rad*.3);O.updateMatrix();limbs.setMatrixAt(lk,O.matrix);limbs.setColorAt(lk++,bark);
@@ -216,15 +217,16 @@ canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.shiftKey&&document.activeE
 /* painterly pass: the picture is drawn to a texture, then every pixel takes the average colour of the calmest patch beside it, which gives flat dabs with clean edges. Bees, rain and snow are drawn afterwards so they stay sharp. */
 let post=null;
 if(R.capabilities.isWebGL2&&(R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float'))){try{
- const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});rt.depthTexture=new T.DepthTexture(4,4);
- const pm=new T.ShaderMaterial({defines:{KR:small?2:3},uniforms:{tD:{value:rt.texture},tZ:{value:rt.depthTexture},px:{value:new T.Vector2()},amt:{value:1},glow:{value:0}},depthFunc:T.AlwaysDepth,toneMapped:false,
+ const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,samples:4});rt.depthTexture=new T.DepthTexture(4,4);
+ const pm=new T.ShaderMaterial({defines:{KR:small?3:4},uniforms:{tD:{value:rt.texture},tZ:{value:rt.depthTexture},px:{value:new T.Vector2()},amt:{value:1},glow:{value:0}},depthFunc:T.AlwaysDepth,toneMapped:false,
   vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`varying vec2 u;uniform sampler2D tD,tZ;uniform vec2 px;uniform float amt,glow;
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
-void main(){vec3 best=vec3(0.);float bv=1e9;
+void main(){vec3 best=vec3(0.);float ws=0.;
  for(int q=0;q<4;q++){vec3 s=vec3(0.);float s2=0.;vec2 d=vec2((q==0||q==2)?-1.:1.,q<2?-1.:1.);
   for(int i=0;i<=KR;i++)for(int j=0;j<=KR;j++){vec3 c=min(texture2D(tD,u+vec2(float(i),float(j))*d*px).rgb,vec3(6.));s+=c;float l=lum(c);s2+=l*l;}
-  float n=float((KR+1)*(KR+1));s/=n;float l=lum(s),v=abs(s2/n-l*l);if(v<bv){bv=v;best=s;}}
+  float n=float((KR+1)*(KR+1));s/=n;float l=lum(s),v=abs(s2/n-l*l)/(l*l+.002),w=1./(1.+pow(v*90.,3.));best+=s*w;ws+=w;}
+ best/=max(ws,1e-5);
  vec4 o=texture2D(tD,u);vec3 c=mix(o.rgb,best,amt*mix(.12,1.,smoothstep(.25,.6,o.a)));
  float l=lum(c);c=mix(vec3(l),c,1.14);c*=mix(vec3(.74,.9,.92),vec3(1.1,1.06,.86),smoothstep(.03,.6,l));
  float gw=glow*smoothstep(.95,0.,distance(u*vec2(1.3,1.),vec2(1.25,.82)));c*=1.+gw*vec3(.42,.34,.03);c=mix(c,c*vec3(.8,.93,.9),.5*(1.-gw));vec2 e=u-vec2(.56,.47);c*=1.-1.5*dot(e,e);
@@ -236,7 +238,7 @@ void main(){vec3 best=vec3(0.);float bv=1e9;
 R.shadowMap.autoUpdate=false;
 function draw(){R.shadowMap.needsUpdate=true;if(post&&post.on){cam.layers.set(0);R.setRenderTarget(post.rt);R.render(S,cam);R.setRenderTarget(null);R.render(post.ps,post.pc);R.autoClear=false;cam.layers.set(1);R.render(S,cam);R.autoClear=true}else{cam.layers.enableAll();R.render(S,cam)}}
 let pr=Math.min(devicePixelRatio||1,small?1.5:1.75),slow=0;
-function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;R.setPixelRatio(pr);R.setSize(w,h,false);if(post){post.rt.setSize(Math.round(w*pr),Math.round(h*pr));const k=Math.max(1,h*pr/500);post.pm.uniforms.px.value.set(k/(w*pr),k/(h*pr))}cam.aspect=w/h;cam.updateProjectionMatrix()}
+function size(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;R.setPixelRatio(pr);R.setSize(w,h,false);if(post){post.rt.setSize(Math.round(w*pr),Math.round(h*pr));const k=clamp(h*pr/900,1,1.5);post.pm.uniforms.px.value.set(k/(w*pr),k/(h*pr))}cam.aspect=w/h;cam.updateProjectionMatrix()}
 function frame(dt){time+=dt;uT.value=time;place(dt);
  if(rain.visible&&dt)for(let i=0;i<RN;i++){const k=i*6;let y=rp[k+1]-dt*26;if(y<0)y+=24;rp[k+1]=y;rp[k+4]=y+.75}if(rain.visible)rg.attributes.position.needsUpdate=true;
  if(snow.visible&&dt)for(let i=0;i<500;i++){let y=sp[i*3+1]-dt*1.7;if(y<0)y+=22;sp[i*3+1]=y;sp[i*3]+=Math.sin(time+i)*dt*.35}if(snow.visible)sg.attributes.position.needsUpdate=true;
