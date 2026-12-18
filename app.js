@@ -149,7 +149,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000)
  if(playing){playAt+=dt*5;const n=Math.floor(playAt);if(n>=res.end){view.day=res.end;playing=false;setLive(false);paintView()}else if(n!==view.day){view.day=n;paintView()}}
  else if(tick>10){tick=0;const n=dayNow();if(n!==today){today=n;if(live)view.day=n;hives.forEach(compute);pick(cur);getWeather()}if(live){view.hour=hourNow();paintView()}}
  if(scene&&seen&&!window.__stop){scene.frame(still.matches?0:dt);tagPos()}}
-function tagPos(){const g=$('tags').children;if(!g.length||!scene)return;const p=scene.tags();for(let i=0;i<g.length;i++){const q=p[i];if(!q)continue;const w=$('view').clientWidth,m=g[i].offsetWidth/2+6;g[i].hidden=!q.ok;g[i].style.left=clamp(q.x,m,w-m)+'px';g[i].style.top=Math.max(q.y,40)+'px'}}
+function tagPos(){const g=$('tags').children;if(!g.length||!scene)return;const p=scene.tags();for(let i=0;i<g.length;i++){const q=p[i];if(!q)continue;const w=$('view').clientWidth,m=g[i].offsetWidth/2+6;g[i].hidden=!q.ok;const x=clamp(q.x,m,w-m),hh=g[i].offsetHeight;let y=Math.max(q.y,40);const cm=document.querySelector('.cam'),vr=$('view').getBoundingClientRect(),cr=cm&&cm.getBoundingClientRect();if(cr&&cr.width&&x+m>cr.left-vr.left-4&&y-hh<cr.bottom-vr.top+8)y=cr.bottom-vr.top+8+hh;g[i].style.left=x+'px';g[i].style.top=y+'px'}}
 requestAnimationFrame(loop);
 window.__app={tagPos,view:(d,h)=>{setLive(false);view.day=d??view.day;view.hour=h??view.hour;paintView()},scene,get today(){return today},M};
 }
