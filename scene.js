@@ -139,7 +139,7 @@ function build(deep,med){const k=deep+','+med;if(k===key)return;key=k;stack.clea
  return{g,build,reducer,lidSnow,lid:()=>lidY,acc:[0,0],st:null,x:0,y:0,z:0,c:1,s:0,q:new T.Quaternion()}}
 const pool=[];let nH=0,act=0,curHv=0,ck='';
 /* ---------- bees ---------- */
-const BN=small?520:1000,beeParts=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const setA=[],setB=[],seg=(p,q,w)=>{const d=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=d.length(),g=new T.CylinderGeometry(w,w*.75,L,4);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));g.translate((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);return[g,C('#2a1a0c')]};
+const BN=small?900:2400,beeParts=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const setA=[],setB=[],seg=(p,q,w)=>{const d=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=d.length(),g=new T.CylinderGeometry(w,w*.75,L,4);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));g.translate((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);return[g,C('#2a1a0c')]};
  /* each leg has a thigh that goes out and slightly up to a knee, then a shin down to the foot; front legs reach forward, hind legs back */
  for(const s of[-1,1])for(let i=0;i<3;i++){const z0=.16-i*.19,fz=[.34,.02,-.34][i],hip=[s*.2,-.2,z0],knee=[s*.44,-.1,z0+fz*.45],foot=[s*.5,-.5,z0+fz];((i+(s>0?1:0))%2?setB:setA).push(seg(hip,knee,.034),seg(knee,foot,.027))}
  const a=C('#c08a35'),b=C('#2b1a0b');return{body:[[ab,(x,y,z)=>z<-1.02?b:Math.sin(z*24+1)>.05?a:b],[th,C('#8a6a3a')],[hd,C('#21160c')]],A:setA,B:setB}})(),beeG=merge(beeParts.body),legGA=merge(beeParts.A),legGB=merge(beeParts.B),deadG=merge([...beeParts.body,...beeParts.A,...beeParts.B]);
@@ -159,13 +159,13 @@ const tmp=V(0,0,0),t2=V(0,0,0),q=new T.Quaternion(),X=V(1,0,0),M4=new T.Matrix4(
 const count=(r,hv)=>{let n=0;for(const b of bees)if(b.r===r&&b.hv===hv)n++;return n};
 function bez(b,t,o){const u=1-t;return o.set(u*u*b.a.x+2*u*t*b.c.x+t*t*b.z.x,u*u*b.a.y+2*u*t*b.c.y+t*t*b.z.y,u*u*b.a.z+2*u*t*b.c.z+t*t*b.z.z)}
 /* roles: 1 leaving, 2 returning, 3 orientation flight, 4 on the board, 5 bearding, 6 crawling on the ground, 7 fanning, 8 walking out to take off, 9 guard */
-const ehw=P=>P.reducer.visible?.3:1.25;
+const BH=Math.PI,ehw=P=>P.reducer.visible?.3:1.25;
 function moveBees(dt){if(!st)return;
  if(dt>0)for(let hv=0;hv<nH;hv++){curHv=hv;const H=pool[hv],s=H.st,acc=H.acc,rate=s.perMin/60;for(const k of[0,1]){acc[k]+=rate*dt*(.7+.6*Math.random());while(acc[k]>=1){acc[k]--;if(k===0)spawn(8,{p:V((Math.random()-.5)*2*ehw(H),boardY,HD/2-.18),h:(Math.random()-.5)*.6,out:.3+Math.random()*.95,life:9});else{const d=door(H),a=far(),z=V(d.x+(Math.random()-.5)*1.6,d.y+.5+Math.random()*.9,d.z+1+Math.random()*1.4);spawn(2,{a,z,d,hov:.3+Math.random()*.7,c:V(z.x+(a.x-z.x)*.25+(Math.random()-.5)*3,z.y+(a.y-z.y)*.18,z.z+(a.z-z.z)*.25),dur:a.distanceTo(z)/(16+Math.random()*7),load:Math.random()<s.pollenShare?PCOL[(Math.random()*5*Math.random()+st.doy/55|0)%5]:null})}}}
  const G=s.board>0?Math.min(H.reducer.visible?2:6,Math.round(2+s.board/5)):0;for(const[r,n]of[[3,s.orient],[4,s.board],[5,s.beard],[6,s.crawl],[7,s.fan],[9,G]]){let k=count(r,hv);if(k<n&&(r===5||Math.random()<dt*6)){for(let i=0;i<(r===5?n-k:1);i++){
    if(r===3)spawn(3,{p:V((Math.random()-.5)*3,BY+.4+Math.random()*2,HD/2+1+Math.random()*1.6),sp:1.6+Math.random()*.9,life:8+Math.random()*11});
    if(r===4)spawn(4,{p:V((Math.random()-.5)*3.6,boardY,HD/2+.15+Math.random()*1.2),h:Math.random()*6,life:6+Math.random()*16});
-   if(r===5){const a=Math.random()*6.283,q=Math.sqrt(Math.random());spawn(5,{p:V(Math.cos(a)*q*1.35,BY+.5+Math.sin(a)*q*(.4+s.beard/130)+s.beard/200,HD/2+.06+Math.random()*.2*(1-q)),h:Math.random()*6,life:1e9})}
+   if(r===5){const f=clamp(s.beard/240),w=.5+f*1.15,hh=.4+f*1.75,u=Math.pow(Math.random(),1.8),xx=(Math.random()+Math.random()-1)*w*(1-.6*u),dep=Math.floor(Math.random()*(1+3.2*f)*(1-u)*(1-Math.abs(xx)/w));spawn(5,{p:V(xx,BY+.22+hh*u,HD/2+.055+dep*.075),h:BH+(Math.random()-.5)*(dep?1.6:.8),life:1e9})}
    if(r===6)spawn(6,{p:V((Math.random()-.5)*6,.22,HD/2+1.9+Math.random()*3),h:Math.random()*6,life:20+Math.random()*20});
    if(r===9)spawn(9,{p:V((Math.random()-.5)*2*ehw(H),boardY,HD/2+.08+Math.random()*.16),h:(Math.random()-.5)*.7,life:40+Math.random()*60});
    if(r===7)spawn(7,{p:V((i+k-n/2+.5)*.42,boardY,HD/2+.45+Math.random()*.15),h:0,life:20+Math.random()*30})}}
