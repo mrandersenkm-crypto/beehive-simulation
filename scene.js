@@ -128,7 +128,7 @@ if(ci%3===1)box(4,1.85,4.7,redM,0,.92,0,base);else if(ci%3===2){for(const x of[-
 box(HW+.1,.24,HD+.1,woodM,0,1.97,0,base);box(HW,.16,HD+1.5,woodM,0,BY-.2,.75,base);
 for(const s of[-1,1])box(.2,.34,HD,woodM,s*(HW/2-.1),BY-.0+.02,0,base);box(HW,.34,.2,woodM,0,BY+.02,-HD/2+.1,base);
 const slot=new T.Mesh(new T.PlaneGeometry(HW-.4,.3),dark);slot.position.set(0,BY+.02,HD/2-.35);base.add(slot);
-const reducer=new T.Group();for(const s of[-1,1])box(1.42,.26,.2,woodM,s*1.13,BY+.02,HD/2-.1,reducer);base.add(reducer);
+const reducer=new T.Group();for(const s of[-1,1])box(1.42,.26,.2,woodM,s*1.13,BY+.02,HD/2-.1,reducer);base.add(reducer);const brd=mkBeard();base.add(brd.b);
 let lidY=0,front=HD/2,key='';
 const lidSnow=mkRoof(true);lidSnow.receiveShadow=true;
 function build(deep,med){const k=deep+','+med;if(k===key)return;key=k;stack.clear();let y=BY+.2;const L=[...Array(deep).fill(2.44),...Array(med).fill(1.68)];
@@ -136,7 +136,26 @@ function build(deep,med){const k=deep+','+med;if(k===key)return;key=k;stack.clea
   for(const s of[-1,1]){const g=new T.Group();box(1.15,.3,.06,std({color:C(HC[ix])}),0,0,0,g);g.position.set(s*(HW/2+.005),y+h*.66,0);g.rotation.y=Math.PI/2;stack.add(g)}
   /* corner joints */const jm=std({color:C(JC[ix])}),n=Math.round(h/.38);for(let q=0;q<n;q+=2)for(const s of[-1,1])box(.2,h/n*.94,.02,jm,s*(HW/2-.1),y+h/n*(q+.5),HD/2+.004,stack);y+=h});
  const rf=mkRoof(false);rf.position.y=y;stack.add(rf);lidY=y+1.5;lidSnow.position.set(0,y,0);stack.add(lidSnow)}
- return{g,build,reducer,lidSnow,lid:()=>lidY,acc:[0,0],st:null,x:0,y:0,z:0,c:1,s:0,q:new T.Quaternion()}}
+ return{g,build,reducer,beard:brd.b,beardU:brd.uS,lidSnow,lid:()=>lidY,acc:[0,0],st:null,x:0,y:0,z:0,c:1,s:0,q:new T.Quaternion()}}
+/* ---------- beard: one moving mass of bees on the hive front, with single bees around its edge ---------- */
+const beardT=(()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),q=Model.rng(77);g.fillStyle='#3a260f';g.fillRect(0,0,N,N);
+ const bee=(x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle='rgba(8,4,0,.36)';g.beginPath();g.ellipse(2,5,13,32,0,0,7);g.fill();
+  g.save();g.beginPath();g.ellipse(0,13,10,20,0,0,7);g.clip();g.fillStyle='#e6aa42';g.fillRect(-12,-9,24,44);g.fillStyle='#2a1808';for(let k=0;k<4;k++)g.fillRect(-12,2+k*8.5,24,3.6+k*.5);g.fillRect(-12,29,24,6);g.restore();
+  g.fillStyle='#a8834a';g.beginPath();g.arc(0,-8,9,0,7);g.fill();g.fillStyle='#c49d5c';g.beginPath();g.arc(-2,-10,5,0,7);g.fill();
+  g.fillStyle='#1c120a';g.beginPath();g.ellipse(0,-20,7,5.5,0,0,7);g.fill();
+  g.fillStyle='rgba(225,232,245,.3)';for(const s2 of[-1,1]){g.beginPath();g.ellipse(s2*6,10,5,19,s2*.22,0,7);g.fill()}g.restore()};
+ for(let i=0;i<520;i++){const x=q()*N,y=q()*N,a=(q()<.85?(q()-.5)*1.1:q()*6.283);for(const dx of[-N,0,N])for(const dy of[-N,0,N])if(x+dx>-40&&x+dx<N+40&&y+dy>-40&&y+dy<N+40)bee(x+dx,y+dy,a)}
+ const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=4;return t})();
+const beardZ=(sx,u)=>Math.sqrt(Math.max(0,1-sx*sx))*Math.pow(Math.max(0,1-u),.55)*(.6+.4*Math.sin(sx*2.3+1)*Math.sin(u*4+.5)*.5+.2);
+const beardG=(()=>{const NX=26,NY=22,p=[],e=[],ix=[];for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const sx=i/NX*2-1,u=j/NY;p.push(sx*(1-.6*u),u,beardZ(sx,u));e.push(Math.min((1-Math.abs(sx))*2.6,(1-u)*3.2,1))}
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i;ix.push(a,a+1,a+NX+1,a+1,a+NX+2,a+NX+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('aE',new T.Float32BufferAttribute(e,1));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array((NX+1)*(NY+1)*2),2));g.setIndex(ix);g.computeVertexNormals();return g})();
+function mkBeard(){const uS={value:new T.Vector2(1,1)},m=std({map:beardT,roughness:.75,side:T.DoubleSide,emissive:C('#ffffff'),emissiveMap:beardT,emissiveIntensity:.16}),old=m.onBeforeCompile;
+ m.onBeforeCompile=(sh,rr)=>{old(sh,rr);sh.uniforms.uT=uT;sh.uniforms.uS=uS;
+  sh.vertexShader='uniform float uT;uniform vec2 uS;attribute float aE;varying float vE;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vUv=position.xy*uS/2.05;vE=aE;').replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z+=.07*aE*sin(position.x*9.+uT*1.3)*sin(position.y*11.-uT*1.1);');
+  sh.fragmentShader='uniform float uT;varying float vE;\n'+sh.fragmentShader.replace('#include <map_fragment>',`vec2 bu=vUv+.011*vec2(sin(vUv.y*46.+uT*2.1)+sin(vUv.x*31.-uT*1.3),cos(vUv.x*43.+uT*1.7)+sin(vUv.y*29.+uT*.9));
+   vec4 tA=texture2D(map,bu),tB=texture2D(map,bu*1.09+vec2(.37,.11+uT*.011));float mk=smoothstep(.3,.7,sin(vUv.x*5.+uT*.23)*sin(vUv.y*4.3-uT*.19)*.5+.5);
+   if(vE<.2*(sin(vUv.x*45.)*sin(vUv.y*55.)*.5+.5)+.3*(sin(vUv.x*7.3+1.)*sin(vUv.y*5.9+2.)*.5+.5)+.02)discard;diffuseColor*=mix(tA,tB,mk);`)};
+ const b=new T.Mesh(beardG,m);b.position.set(0,BY+.2,HD/2+.02);b.castShadow=true;b.visible=false;return{b,uS}}
 const pool=[];let nH=0,act=0,curHv=0,ck='';
 /* ---------- bees ---------- */
 const BN=small?900:2400,beeParts=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const setA=[],setB=[],seg=(p,q,w)=>{const d=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=d.length(),g=new T.CylinderGeometry(w,w*.75,L,4);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));g.translate((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);return[g,C('#2a1a0c')]};
@@ -162,10 +181,10 @@ function bez(b,t,o){const u=1-t;return o.set(u*u*b.a.x+2*u*t*b.c.x+t*t*b.z.x,u*u
 const BH=Math.PI,ehw=P=>P.reducer.visible?.3:1.25;
 function moveBees(dt){if(!st)return;
  if(dt>0)for(let hv=0;hv<nH;hv++){curHv=hv;const H=pool[hv],s=H.st,acc=H.acc,rate=s.perMin/60;for(const k of[0,1]){acc[k]+=rate*dt*(.7+.6*Math.random());while(acc[k]>=1){acc[k]--;if(k===0)spawn(8,{p:V((Math.random()-.5)*2*ehw(H),boardY,HD/2-.18),h:(Math.random()-.5)*.6,out:.3+Math.random()*.95,life:9});else{const d=door(H),a=far(),z=V(d.x+(Math.random()-.5)*1.6,d.y+.5+Math.random()*.9,d.z+1+Math.random()*1.4);spawn(2,{a,z,d,hov:.3+Math.random()*.7,c:V(z.x+(a.x-z.x)*.25+(Math.random()-.5)*3,z.y+(a.y-z.y)*.18,z.z+(a.z-z.z)*.25),dur:a.distanceTo(z)/(16+Math.random()*7),load:Math.random()<s.pollenShare?PCOL[(Math.random()*5*Math.random()+st.doy/55|0)%5]:null})}}}
- const G=s.board>0?Math.min(H.reducer.visible?2:6,Math.round(2+s.board/5)):0;for(const[r,n]of[[3,s.orient],[4,s.board],[5,s.beard],[6,s.crawl],[7,s.fan],[9,G]]){let k=count(r,hv);if(k<n&&(r===5||Math.random()<dt*6)){for(let i=0;i<(r===5?n-k:1);i++){
+ {const f=clamp(s.beard/240),on=s.beard>12;H.beard.visible=on;if(on){const W=.45+f*1.1,Hh=.35+f*1.7;H.beard.scale.set(W,Hh,.1+.36*f);H.beardU.value.set(W,Hh)}}const G=s.board>0?Math.min(H.reducer.visible?2:6,Math.round(2+s.board/5)):0;for(const[r,n]of[[3,s.orient],[4,s.board],[5,Math.round(s.beard*.3)],[6,s.crawl],[7,s.fan],[9,G]]){let k=count(r,hv);if(k<n&&(r===5||Math.random()<dt*6)){for(let i=0;i<(r===5?n-k:1);i++){
    if(r===3)spawn(3,{p:V((Math.random()-.5)*3,BY+.4+Math.random()*2,HD/2+1+Math.random()*1.6),sp:1.6+Math.random()*.9,life:8+Math.random()*11});
    if(r===4)spawn(4,{p:V((Math.random()-.5)*3.6,boardY,HD/2+.15+Math.random()*1.2),h:Math.random()*6,life:6+Math.random()*16});
-   if(r===5){const f=clamp(s.beard/240),w=.5+f*1.15,hh=.4+f*1.75,u=Math.pow(Math.random(),1.8),xx=(Math.random()+Math.random()-1)*w*(1-.6*u),dep=Math.floor(Math.random()*(1+3.2*f)*(1-u)*(1-Math.abs(xx)/w));spawn(5,{p:V(xx,BY+.22+hh*u,HD/2+.055+dep*.075),h:BH+(Math.random()-.5)*(dep?1.6:.8),life:1e9})}
+   if(r===5){const f=clamp(s.beard/240),W=.45+f*1.1,Hh=.35+f*1.7,u=Math.pow(Math.random(),1.3)*1.15,sx=(Math.random()*2-1)*1.25,xx=sx*W*(1-.6*Math.min(u,1)),zz=s.beard>12&&Math.abs(sx)<1&&u<1?(.1+.36*f)*beardZ(sx,u)+.03:0;spawn(5,{p:V(xx,BY+.2+Hh*u,HD/2+.055+zz),h:BH+(Math.random()-.5)*1.2,life:1e9})}
    if(r===6)spawn(6,{p:V((Math.random()-.5)*6,.22,HD/2+1.9+Math.random()*3),h:Math.random()*6,life:20+Math.random()*20});
    if(r===9)spawn(9,{p:V((Math.random()-.5)*2*ehw(H),boardY,HD/2+.08+Math.random()*.16),h:(Math.random()-.5)*.7,life:40+Math.random()*60});
    if(r===7)spawn(7,{p:V((i+k-n/2+.5)*.42,boardY,HD/2+.45+Math.random()*.15),h:0,life:20+Math.random()*30})}}
