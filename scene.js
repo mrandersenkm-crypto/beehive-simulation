@@ -139,12 +139,14 @@ function build(deep,med){const k=deep+','+med;if(k===key)return;key=k;stack.clea
  return{g,build,reducer,lidSnow,lid:()=>lidY,acc:[0,0],st:null,x:0,y:0,z:0,c:1,s:0,q:new T.Quaternion()}}
 const pool=[];let nH=0,act=0,curHv=0,ck='';
 /* ---------- bees ---------- */
-const BN=small?520:1000,beeG=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const legs=[];for(const s of[-1,1])for(let i=0;i<3;i++){const l=new T.CylinderGeometry(.03,.02,.5,3);l.rotateZ(s*.7);l.translate(s*.27,-.32,.12-i*.2);legs.push([l,C('#2a1a0c')])}
- const a=C('#c08a35'),b=C('#2b1a0b');return merge([[ab,(x,y,z)=>z<-1.02?b:Math.sin(z*24+1)>.05?a:b],[th,C('#8a6a3a')],[hd,C('#21160c')],...legs])})();
+const BN=small?520:1000,beeParts=(()=>{const ab=new T.SphereGeometry(.5,12,14);ab.rotateX(Math.PI/2);ab.scale(.5,.47,1.15);ab.translate(0,-.04,-.62);const th=new T.SphereGeometry(.33,9,7);const hd=new T.SphereGeometry(.22,8,6);hd.scale(1.1,.95,.7);hd.translate(0,-.03,.42);const setA=[],setB=[],seg=(p,q,w)=>{const d=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=d.length(),g=new T.CylinderGeometry(w,w*.75,L,4);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));g.translate((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);return[g,C('#2a1a0c')]};
+ /* each leg has a thigh that goes out and slightly up to a knee, then a shin down to the foot; front legs reach forward, hind legs back */
+ for(const s of[-1,1])for(let i=0;i<3;i++){const z0=.16-i*.19,fz=[.34,.02,-.34][i],hip=[s*.2,-.2,z0],knee=[s*.44,-.1,z0+fz*.45],foot=[s*.5,-.5,z0+fz];((i+(s>0?1:0))%2?setB:setA).push(seg(hip,knee,.034),seg(knee,foot,.027))}
+ const a=C('#c08a35'),b=C('#2b1a0b');return{body:[[ab,(x,y,z)=>z<-1.02?b:Math.sin(z*24+1)>.05?a:b],[th,C('#8a6a3a')],[hd,C('#21160c')]],A:setA,B:setB}})(),beeG=merge(beeParts.body),legGA=merge(beeParts.A),legGB=merge(beeParts.B),deadG=merge([...beeParts.body,...beeParts.A,...beeParts.B]);
 const wingG=(()=>{const g=[];for(const s of[-1,1]){const a=new T.CircleGeometry(.5,9);a.scale(.42,1.12,1);a.rotateX(-Math.PI/2);a.translate(s*.2,0,-.5);a.rotateY(-s*.9);a.rotateZ(s*.5);a.translate(s*.12,.25,.12);g.push([a,C('#ffffff')])}return merge(g)})();
-const bodies=im(beeG,std({vertexColors:true,roughness:.6}),BN,true),wings=im(wingG,new T.MeshBasicMaterial({color:C('#eef4ff'),transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}),BN),loads=im(new T.SphereGeometry(.17,6,5),new T.MeshLambertMaterial({color:0xffffff}),BN*2);
+const bodies=im(beeG,std({vertexColors:true,roughness:.6}),BN,true),wings=im(wingG,new T.MeshBasicMaterial({color:C('#eef4ff'),transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}),BN),loads=im(new T.SphereGeometry(.17,6,5),new T.MeshLambertMaterial({color:0xffffff}),BN*2),legM=new T.MeshLambertMaterial({vertexColors:true}),legsA=im(legGA,legM,BN),legsB=im(legGB,legM,BN);
 const PCOL=['#f7c325','#f08a24','#f4ead0','#c9d75a','#b5562a'].map(C);
-const bees=Array.from({length:BN},()=>({r:0})),corpses=im(beeG,std({vertexColors:true,color:C('#a09080')}),300),CL=[];
+const bees=Array.from({length:BN},()=>({r:0})),corpses=im(deadG,std({vertexColors:true,color:C('#a09080')}),300),CL=[];
 for(let i=0;i<60;i++){const b=i<14;CL.push([(rnd()-.5)*(b?3.4:5),b?BY-.02:.08,b?HD/2+.3+rnd()*1.1:HD/2+1.8+rnd()*2.2,Math.PI*(rnd()<.6?1:0)+rnd()*.5,rnd()*6])}corpses.count=0;
 function setCorpses(){const sig=pool.slice(0,nH).map(p=>Math.min(60,Math.round(p.st.corpses))).join()+'/'+nH;if(sig===ck)return;ck=sig;let k=0;for(let i=0;i<nH;i++){const p=pool[i],c=Math.min(60,Math.round(p.st.corpses));for(let j=0;j<c;j++){const q=CL[j];O.position.set(q[0]*p.c+q[2]*p.s+p.x,q[1]+p.y,-q[0]*p.s+q[2]*p.c+p.z);O.rotation.set(q[3],q[4],0);O.scale.setScalar(.095);O.updateMatrix();corpses.setMatrixAt(k++,O.matrix)}}corpses.count=k;corpses.instanceMatrix.needsUpdate=true}
 const boardY=BY-.12+.1;
@@ -169,24 +171,24 @@ function moveBees(dt){if(!st)return;
    if(r===7)spawn(7,{p:V((i+k-n/2+.5)*.42,boardY,HD/2+.45+Math.random()*.15),h:0,life:20+Math.random()*30})}}
   else if(k>n)for(const b of bees)if(b.r===r&&b.hv===hv&&k>n){b.r=0;k--}}}
  let n=0,ln=0;const size=.1;
- for(const b of bees){if(!b.r)continue;if(b.hv>=nH){b.r=0;continue}b.t+=dt;let flap=0,surf=false,yaw=0;
+ for(const b of bees){if(!b.r)continue;if(b.hv>=nH){b.r=0;continue}b.t+=dt;let flap=0,surf=false,yaw=0,walk=0;
   if(b.r<3){const u=Math.min(1,b.t/b.dur);
    if(b.r===2&&u>=1){const k=Math.min(1,(b.t-b.dur)/b.hov),e=k*k*(3-2*k);tmp.lerpVectors(b.z,b.d,e);tmp.x+=Math.sin(b.t*8+b.ph)*.42*(1-e);tmp.y+=Math.sin(b.t*12+b.ph)*.09*(1-e);q.setFromEuler(new T.Euler(-.2,Math.PI+Math.cos(b.t*8+b.ph)*.35*(1-e),0,'YXZ'));flap=1;
     if(k>=1){b.r=4;b.p=b.d.clone();b.h=Math.PI+(Math.random()-.5);b.go=1;b.t=0;b.life=8;b.wait=.1+Math.random()*.7;b.gx=(Math.random()-.5)*1.8*ehw(pool[b.hv]);tmp.copy(b.p);surf=true;yaw=b.h;flap=0}}
    else if(u>=1){b.r=0;continue}
    else{const e=b.r===1?u*(.55+.45*u):1-Math.pow(1-u,2.2);bez(b,e,tmp);const wob=.05*Math.min(1,u*8);tmp.x+=Math.sin(b.t*9+b.ph)*wob;tmp.y+=Math.sin(b.t*13+b.ph*2)*wob;bez(b,Math.min(1,e+.02),t2);t2.sub(tmp);if(t2.lengthSq()>1e-8)t2.normalize();else t2.set(0,0,1);q.setFromEuler(new T.Euler(-.2-t2.y*.5,Math.atan2(t2.x,t2.z),0,'YXZ'));flap=1}}
   else if(b.r===3){const w=b.t*b.sp,g=Math.min(1,b.t/b.life),R=.9+g*3.2;tmp.set(b.p.x+Math.sin(w*1.3+b.ph)*R+Math.sin(w*4.7+b.ph*3)*.22,b.p.y+g*g*6+Math.sin(w*2.6+b.ph)*.3*R+Math.sin(w*5.9+b.ph)*.16,b.p.z+g*4.5+Math.cos(w*.9+b.ph)*.4*R);q.setFromEuler(new T.Euler(-.3,Math.PI+Math.atan2(tmp.x,tmp.z-HD/2)*.8,Math.cos(w*1.3+b.ph)*.25,'YXZ'));flap=1;if(b.t>b.life){b.r=0;continue}}
-  else{surf=true;if(b.r===8){b.h+=Math.sin(b.t*5+b.ph)*dt*.9;b.p.x+=Math.sin(b.h)*dt*.95;b.p.z+=Math.cos(b.h)*dt*.95;if(b.p.z>HD/2+b.out){const a=V(b.p.x,b.p.y+.06,b.p.z),z=far();Object.assign(b,{r:1,t:0,a,z,c:V(a.x+(z.x-a.x)*.22+(Math.random()-.5)*2.5,a.y+(z.y-a.y)*.3+.6+Math.random()*1.2,a.z+(z.z-a.z)*.22),dur:a.distanceTo(z)/(20+Math.random()*9)})}}
+  else{surf=true;if(b.r===8){walk=50;b.h+=Math.sin(b.t*5+b.ph)*dt*.9;b.p.x+=Math.sin(b.h)*dt*.95;b.p.z+=Math.cos(b.h)*dt*.95;if(b.p.z>HD/2+b.out){const a=V(b.p.x,b.p.y+.06,b.p.z),z=far();Object.assign(b,{r:1,t:0,a,z,c:V(a.x+(z.x-a.x)*.22+(Math.random()-.5)*2.5,a.y+(z.y-a.y)*.3+.6+Math.random()*1.2,a.z+(z.z-a.z)*.22),dur:a.distanceTo(z)/(20+Math.random()*9)})}}
    if(b.r===9){b.h+=Math.sin(b.t*.8+b.ph)*dt*.35;b.p.x+=Math.sin(b.t*.6+b.ph*2)*dt*.05}
-   if(b.r===4){if(b.go){if(b.t>b.wait){const dx=b.gx-b.p.x,dz=HD/2-.4-b.p.z,L=Math.hypot(dx,dz)||1;b.h=Math.atan2(dx,dz)+Math.sin(b.t*6+b.ph)*.22;b.p.x+=dx/L*dt*.85;b.p.z+=dz/L*dt*.85}}else if(Math.sin(b.t*.9+b.ph*3)<.5){b.h+=(Math.sin(b.t*1.7+b.ph)*1.5+(Math.random()-.5)*3)*dt;b.p.x+=Math.sin(b.h)*dt*.34;b.p.z+=Math.cos(b.h)*dt*.34;if(Math.abs(b.p.x)>1.9||b.p.z>HD/2+1.4||b.p.z<HD/2+.02)b.h+=Math.PI*dt*5;b.p.x=clamp(b.p.x,-1.95,1.95);b.p.z=clamp(b.p.z,HD/2-.05,HD/2+1.42)}}
-   if(b.r===6){b.h+=(Math.random()-.5)*dt*5;b.p.x+=Math.sin(b.h)*dt*.12;b.p.z+=Math.cos(b.h)*dt*.12}
+   if(b.r===4){if(b.go){if(b.t>b.wait){walk=46;const dx=b.gx-b.p.x,dz=HD/2-.4-b.p.z,L=Math.hypot(dx,dz)||1;b.h=Math.atan2(dx,dz)+Math.sin(b.t*6+b.ph)*.22;b.p.x+=dx/L*dt*.85;b.p.z+=dz/L*dt*.85}}else if(Math.sin(b.t*.9+b.ph*3)<.5){walk=24;b.h+=(Math.sin(b.t*1.7+b.ph)*1.5+(Math.random()-.5)*3)*dt;b.p.x+=Math.sin(b.h)*dt*.34;b.p.z+=Math.cos(b.h)*dt*.34;if(Math.abs(b.p.x)>1.9||b.p.z>HD/2+1.4||b.p.z<HD/2+.02)b.h+=Math.PI*dt*5;b.p.x=clamp(b.p.x,-1.95,1.95);b.p.z=clamp(b.p.z,HD/2-.05,HD/2+1.42)}}
+   if(b.r===6){walk=14;b.h+=(Math.random()-.5)*dt*5;b.p.x+=Math.sin(b.h)*dt*.12;b.p.z+=Math.cos(b.h)*dt*.12}
    if(b.r===5&&Math.random()<dt*.3)b.h+=(Math.random()-.5)*.8;if(b.r===7)flap=1;
    if(b.t>b.life||(b.go&&b.p.z<HD/2-.3)){b.r=0;continue}tmp.copy(b.p);yaw=b.h}
   if(surf){if(b.r===5)q.setFromEuler(new T.Euler(Math.PI/2,b.h,0,'XYZ'));else q.setFromEuler(new T.Euler(b.r===7?.25:b.r===9?-.2:0,b.r===7?Math.PI:yaw,(b.r===4||b.r===8)?Math.sin(b.t*21+b.ph)*.07:0,'YXZ'));tmp.y+=b.r===5?0:b.r===9?.075:.05}
   {const P=pool[b.hv],x=tmp.x,z=tmp.z;tmp.x=x*P.c+z*P.s+P.x;tmp.z=-x*P.s+z*P.c+P.z;tmp.y+=P.y;q.premultiply(P.q)}M4.compose(tmp,q,t2.set(size,size,size));bodies.setMatrixAt(n,M4);
-  const up=flap?(Math.sin(time*70+b.ph*7)>0?1:-.55):.16;S4.makeScale(flap?1.25:.62,up,flap?1.1:1.15);W4.multiplyMatrices(M4,S4);wings.setMatrixAt(n,W4);n++;
+  const up=flap?(Math.sin(time*70+b.ph*7)>0?1:-.55):.16;S4.makeScale(flap?1.25:.62,up,flap?1.1:1.15);W4.multiplyMatrices(M4,S4);wings.setMatrixAt(n,W4);if(flap&&!surf){S4.makeScale(.8,.6,.85);W4.multiplyMatrices(M4,S4);legsA.setMatrixAt(n,W4);legsB.setMatrixAt(n,W4)}else{const f=b.t*walk+b.ph,sw=walk?Math.sin(f)*.13:0,cw=walk?Math.cos(f):0;S4.makeTranslation(0,Math.max(0,cw)*.06,sw);W4.multiplyMatrices(M4,S4);legsA.setMatrixAt(n,W4);S4.makeTranslation(0,Math.max(0,-cw)*.06,-sw);W4.multiplyMatrices(M4,S4);legsB.setMatrixAt(n,W4)}n++;
   if(b.load)for(const s2 of[-1,1]){S4.makeTranslation(s2*.34,-.3,-.25);W4.multiplyMatrices(M4,S4);loads.setMatrixAt(ln,W4);loads.setColorAt(ln++,b.load)}}
- bodies.count=wings.count=n;loads.count=ln;bodies.instanceMatrix.needsUpdate=wings.instanceMatrix.needsUpdate=loads.instanceMatrix.needsUpdate=true;if(loads.instanceColor)loads.instanceColor.needsUpdate=true}
+ bodies.count=wings.count=legsA.count=legsB.count=n;legsA.instanceMatrix.needsUpdate=legsB.instanceMatrix.needsUpdate=true;loads.count=ln;bodies.instanceMatrix.needsUpdate=wings.instanceMatrix.needsUpdate=loads.instanceMatrix.needsUpdate=true;if(loads.instanceColor)loads.instanceColor.needsUpdate=true}
 /* ---------- rain and snow ---------- */
 const RN=900,rp=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=(rnd()-.5)*44,y=rnd()*24,z=(rnd()-.5)*44;rp.set([x,y,z,x+.06,y+.75,z],i*6)}
 const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));const rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:C('#dbe8f2'),transparent:true,opacity:.34}));rain.frustumCulled=false;S.add(rain);
@@ -239,7 +241,7 @@ void main(){vec3 best=vec3(0.);float ws=0.;
  #include <encodings_fragment>
 }`});
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),pm);quad.frustumCulled=false;const ps=new T.Scene();ps.add(quad);
- post={rt,pm,ps,pc:new T.Camera(),on:true};for(const o of[bodies,wings,loads,corpses,rain,snow])o.layers.set(1);sunL.layers.enableAll();hemi.layers.enableAll()}catch(e){post=null}}
+ post={rt,pm,ps,pc:new T.Camera(),on:true};for(const o of[bodies,wings,loads,legsA,legsB,corpses,rain,snow])o.layers.set(1);sunL.layers.enableAll();hemi.layers.enableAll()}catch(e){post=null}}
 R.shadowMap.autoUpdate=false;
 function draw(){R.shadowMap.needsUpdate=true;if(post&&post.on){post.pm.uniforms.nf.value.set(cam.near,cam.far);cam.layers.set(0);uMark.value=.1;uMarkG.value=.36;R.setRenderTarget(post.rt);R.render(S,cam);R.setRenderTarget(null);uMark.value=uMarkG.value=1;R.render(post.ps,post.pc);R.autoClear=false;cam.layers.set(1);R.render(S,cam);R.autoClear=true}else{cam.layers.enableAll();R.render(S,cam)}}
 let pr=Math.min(devicePixelRatio||1,small?1.5:1.75),slow=0;
