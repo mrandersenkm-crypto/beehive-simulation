@@ -1,0 +1,45 @@
+name: Hive snapshot
+
+# A picture of the 3D scene for the Apiary iPhone widget, at about 9 AM, 1 PM and 4 PM Pacific time.
+# The picture lives alone on the "snapshot" branch, which is replaced each time, so the main history does not grow.
+on:
+  schedule:
+    - cron: "7 17 * * *"
+    - cron: "7 21 * * *"
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/snapshot.mjs", ".github/workflows/snapshot.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: true
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/Los_Angeles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install the headless browser
+        run: npm install --no-save puppeteer@23
+      - name: Take the picture
+        run: mkdir -p out && node .github/snapshot.mjs out
+      - name: Replace the snapshot branch
+        run: |
+          cd out
+          git init -q -b snapshot
+          git config user.name "hive-snapshot"
+          git config user.email "hive-snapshot@users.noreply.github.com"
+          git add hive.jpg
+          git commit -q -m "Hive snapshot"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" snapshot
